@@ -36,7 +36,7 @@ try:
 except Exception:
     pass
 
-CONTENT_LANG = (os.getenv("CONTENT_LANG") or "hinglish").strip().lower()      # hinglish (default) | marathi
+CONTENT_LANG = (os.getenv("CONTENT_LANG") or "marathi").strip().lower()      # marathi (default) | hinglish
 HING = CONTENT_LANG.startswith("h")
 VERSION = f"bharatnova v3 ({'Hinglish' if HING else 'Marathi'}, Sarvam/Gemini/edge voices, Ken Burns zoom)"
 BASE = Path(__file__).parent
@@ -692,19 +692,32 @@ def speak_edge(text, gender, out):
 
 # ---- Gemini TTS (free tier): much more natural than edge-tts. Natural-language style prompt controls the acting.
 TTS = (os.getenv("TTS_PROVIDER") or "gemini").lower()               # gemini | edge
-GTTS_VOICE = {"F": os.getenv("GEMINI_TTS_VOICE_F") or "Sulafat", "M": os.getenv("GEMINI_TTS_VOICE_M") or "Charon"}      # female default Sulafat; try Kore, Leda, Aoede via GEMINI_TTS_VOICE_F
-GTTS_SAFE = {"F": "Kore", "M": "Charon"}                            # used if the chosen voice name is rejected
+GTTS_VOICE = {"F": os.getenv("GEMINI_TTS_VOICE_F") or "Kore", "M": os.getenv("GEMINI_TTS_VOICE_M") or "Orus"}      # female default Sulafat; try Kore, Leda, Aoede via GEMINI_TTS_VOICE_F
+GTTS_SAFE = {"F": "Kore", "M": "Orus"}                            # used if the chosen voice name is rejected
 GTTS_MODELS = [m for m in dict.fromkeys([os.getenv("GEMINI_TTS_MODEL") or "", "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"]) if m]
 GTTS_LEGACY = ["gemini-2.5-flash-preview-tts"]
-_LANGSTYLE = "natural Hinglish (Hindi and English mixed, as young Indian agri creators talk on Instagram)" if HING else "natural Marathi as spoken in Maharashtra"
-GTTS_STYLE = {
-    "F": os.getenv("GEMINI_TTS_STYLE_F") or "warm, friendly and " + _LANGSTYLE + ", like a caring village agriculture tai talking to farmers; "
-                                           "lively but calm, clear, medium conversational pace (not rushed) like chatting with a neighbour, expressive intonation that rises on questions and stresses key words, "
-                                           "tiny natural pauses and breaths at commas, warm smile in the voice, never flat, never robotic or newsreader-like",
-    "M": os.getenv("GEMINI_TTS_STYLE_M") or "calm, friendly and " + _LANGSTYLE + ", like an experienced farmer dada talking to fellow farmers; "
-                                           "lively but calm, clear, medium conversational pace (not rushed) like chatting over tea, expressive intonation that rises on questions and stresses key words, "
-                                           "tiny natural pauses at commas, sincere and warm, never flat, never robotic or newsreader-like",
-}
+_LANGSTYLE = "natural Hinglish (Hindi and English mixed, as young Indian agri creators talk on Instagram)" if HING else "natural spoken Marathi"
+_MR_ACCENT = ("Speak pure Marathi (mr-IN) with an authentic Maharashtrian accent and Marathi sentence melody, the way people talk in rural and small-town Maharashtra. "
+              "It must NOT sound Hindi: no Hindi pronunciation or intonation. Pronounce Marathi sounds correctly (ळ, ण, च/ज as in Marathi, short crisp vowels), "
+              "and say English words (drip, spray, mulching, pH) with a Marathi pronunciation. ")
+if HING:
+    GTTS_STYLE = {
+        "F": os.getenv("GEMINI_TTS_STYLE_F") or "warm, friendly and " + _LANGSTYLE + ", like a caring village agriculture tai talking to farmers; "
+                                               "lively but calm, clear, medium conversational pace (not rushed) like chatting with a neighbour, expressive intonation that rises on questions and stresses key words, "
+                                               "tiny natural pauses and breaths at commas, warm smile in the voice, never flat, never robotic or newsreader-like",
+        "M": os.getenv("GEMINI_TTS_STYLE_M") or "calm, friendly and " + _LANGSTYLE + ", like an experienced farmer dada talking to fellow farmers; "
+                                               "lively but calm, clear, medium conversational pace (not rushed) like chatting over tea, expressive intonation that rises on questions and stresses key words, "
+                                               "tiny natural pauses at commas, sincere and warm, never flat, never robotic or newsreader-like",
+    }
+else:
+    GTTS_STYLE = {
+        "F": os.getenv("GEMINI_TTS_STYLE_F") or _MR_ACCENT + "Voice: a warm, caring Marathi woman, like a friendly krushi tai (agriculture sister) from Maharashtra explaining things to farmers. "
+                                               "Calm and clear, medium conversational pace (not rushed), the Marathi rising tone on questions, stress on key words, tiny natural pauses at commas, "
+                                               "a gentle smile in the voice, never flat, never robotic or newsreader-like",
+        "M": os.getenv("GEMINI_TTS_STYLE_M") or _MR_ACCENT + "Voice: a calm, sincere Marathi man, like an experienced farmer dada from Maharashtra talking to fellow farmers over tea. "
+                                               "Clear, medium conversational pace (not rushed), the Marathi rising tone on questions, stress on key words, tiny natural pauses at commas, "
+                                               "warm and trustworthy, never flat, never robotic or newsreader-like",
+    }
 G_API = "https://generativelanguage.googleapis.com/v1beta"
 
 
@@ -1142,6 +1155,7 @@ RULES = """भाषा आणि नियम (आवाज नैसर्ग�
 - अंक आणि चिन्हे नकोत: संख्या शब्दांत लिहा (पन्नास टक्के, पंधरा ते वीस दिवस, दोन ते तीन मिली). '%', '50', '2-3' असे काहीही नको.
 - माणूस गप्पा मारल्यासारखे बोला: वाक्ये लहान-मोठी मिसळा, अधेमधे "बघा", "अहो", "खरं सांगायचं तर", "आणि हो," असे बोलीचे शब्द वापरा; प्रश्न विचारा; काही वाक्ये उद्गारवाचक (!) ठेवा. यादी वाचल्यासारखे / बातमीसारखे नको.
 - नैसर्गिक थांब्यासाठी वाक्यात स्वल्पविराम (,) वापरा आणि गरज असेल तेव्हा '...' वापरा. डॅश (-, —) किंवा कंसातील वाक्ये नकोत.
+- स्वतःबद्दल बोलताना लिंग जुळवा: F (स्त्री) "मी सांगते, मी करते, मी बघते"; M (पुरुष) "मी सांगतो, मी करतो, मी बघतो". कधीही उलट नको.
 - "voice" = "F" (स्त्री निवेदिका) किंवा "M" (पुरुष). संवाद शैली: M शेतकरी प्रश्न विचारतो / समस्या सांगतो, F उत्तर देते; आलटून पालटून.
 - "head" = स्क्रीनवरील छोटे शीर्षक (जास्तीत जास्त 8 शब्द, मराठी); 1-2 मुख्य शब्द **दोन तारकांमध्ये** लिहा. (हे फक्त स्क्रीनसाठी; येथे अंक/इंग्रजी चालेल.)
 - "bg" = पार्श्वभूमीचा विषय एका इंग्रजी शब्दात: crops, soil, water, farm, fruits, vegetables, tractor, sunrise, product.
@@ -1229,6 +1243,27 @@ _G_DEV_F = [("ूँगा", "ूँगी"), ("ूंगा", "ूंगी"), 
 _G_DEV_M = [(b, a) for a, b in _G_DEV_F]
 
 
+def _fix_gender_mr(text, voice):
+    """Marathi: after 'मी' the speaker's own present-tense verb must agree: F 'सांगते / करते', M 'सांगतो / करतो'.
+    Only the 3 words after 'मी' are touched, so third-person sentences ('शेतकरी वापरतो') stay as they are."""
+    toks = re.split(r"(\s+)", str(text))
+    win = 0
+    for i, w in enumerate(toks):
+        if not w.strip():
+            continue
+        core = w.strip("।,.!?…\"'()")
+        if core == "मी":
+            win = 3
+            continue
+        if win:
+            win -= 1
+            if voice == "F" and len(core) > 3 and core.endswith("तो"):
+                toks[i] = w.replace(core, core[:-2] + "ते")
+            elif voice == "M" and len(core) > 3 and core.endswith("ते"):
+                toks[i] = w.replace(core, core[:-2] + "तो")
+    return "".join(toks)
+
+
 def fix_gender(text, voice):
     """make the speaker's own verbs agree with the voice: a female narrator says 'bataungi', not 'bataunga'"""
     t = str(text)
@@ -1236,6 +1271,8 @@ def fix_gender(text, voice):
         t = re.sub(a, b, t, flags=re.I)
     for a, b in (_G_DEV_F if voice == "F" else _G_DEV_M):
         t = t.replace(a, b)
+    if not HING:
+        t = _fix_gender_mr(t, voice)
     return t
 
 
